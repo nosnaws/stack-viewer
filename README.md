@@ -7,15 +7,15 @@ Navigate commits with vim-like keybindings, view syntax-highlighted diffs, and t
 ## Installation
 
 ```sh
-go install stack-viewer@latest
-```
-
-Or build from source:
-
-```sh
 git clone https://github.com/alecswanson/stack-viewer.git
 cd stack-viewer
 go build -o stack-viewer .
+```
+
+Optionally move the binary somewhere on your `$PATH`:
+
+```sh
+mv stack-viewer ~/go/bin/
 ```
 
 ## Usage
