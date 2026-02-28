@@ -7,14 +7,14 @@ import (
 	"charm.land/lipgloss/v2"
 )
 
-func renderStatusBar(mode Mode, diffType DiffType, width int, commitInfo string) string {
+func renderStatusBar(mode Mode, diffType DiffType, width int, commitInfo string, t theme) string {
 	modeStr := "SELECT"
 	if mode == ModeView {
 		modeStr = "VIEW"
 	}
 
-	modeTag := statusModeStyle.Render(modeStr)
-	diffTag := statusModeStyle.Render(diffType.String())
+	modeTag := t.statusModeStyle.Render(modeStr)
+	diffTag := t.statusModeStyle.Render(diffType.String())
 
 	var hints string
 	switch mode {
@@ -35,5 +35,5 @@ func renderStatusBar(mode Mode, diffType DiffType, width int, commitInfo string)
 
 	bar := left + strings.Repeat(" ", gap) + hints
 
-	return statusBarStyle.Width(width).Render(bar)
+	return t.statusBarStyle.Width(width).Render(bar)
 }

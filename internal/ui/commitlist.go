@@ -47,7 +47,7 @@ func (c *CommitList) MoveDown() {
 	}
 }
 
-func (c *CommitList) View() string {
+func (c *CommitList) View(t theme) string {
 	if len(c.commits) == 0 {
 		return "No commits"
 	}
@@ -85,13 +85,13 @@ func (c *CommitList) View() string {
 		line := fmt.Sprintf("%s%s %s", indicator, hash, subject)
 
 		if i == c.cursor {
-			hashPart := commitHashSelected.Render(hash)
-			subjectPart := commitSelected.Render(" " + subject)
-			selectorPart := commitSelected.Render("> ")
+			hashPart := t.commitHashSelected.Render(hash)
+			subjectPart := t.commitSelected.Render(" " + subject)
+			selectorPart := t.commitSelected.Render("> ")
 			line = selectorPart + hashPart + subjectPart
 		} else {
-			hashPart := commitHash.Render(hash)
-			subjectPart := commitNormal.Render(" " + subject)
+			hashPart := t.commitHash.Render(hash)
+			subjectPart := t.commitNormal.Render(" " + subject)
 			line = "  " + hashPart + subjectPart
 		}
 
@@ -100,7 +100,7 @@ func (c *CommitList) View() string {
 		if lineWidth < maxW {
 			pad := strings.Repeat(" ", maxW-lineWidth)
 			if i == c.cursor {
-				line += commitSelected.Render(pad)
+				line += t.commitSelected.Render(pad)
 			} else {
 				line += pad
 			}

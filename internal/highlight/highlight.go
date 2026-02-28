@@ -10,14 +10,39 @@ import (
 	"github.com/alecthomas/chroma/v2/styles"
 )
 
-func Diff(input string) string {
+// customDiffStyle returns a chroma style using orange for deletions and blue for additions.
+func customDiffStyle(isDark bool) *chroma.Style {
+	var builder chroma.StyleEntries
+	if isDark {
+		builder = chroma.StyleEntries{
+			chroma.GenericDeleted:  "#FF9E64",  // orange for removed
+			chroma.GenericInserted: "#7AA2F7",  // blue for added
+			chroma.GenericHeading:  "#c0caf5 bold",
+			chroma.GenericSubheading: "#565f89",
+		}
+	} else {
+		builder = chroma.StyleEntries{
+			chroma.GenericDeleted:  "#D75F00",  // darker orange for removed
+			chroma.GenericInserted: "#005FD7",  // darker blue for added
+			chroma.GenericHeading:  "#24283b bold",
+			chroma.GenericSubheading: "#6172AF",
+		}
+	}
+	style, err := chroma.NewStyle("custom-diff", builder)
+	if err != nil {
+		return styles.Get("monokai")
+	}
+	return style
+}
+
+func Diff(input string, isDark bool) string {
 	lexer := lexers.Get("diff")
 	if lexer == nil {
 		return input
 	}
 	lexer = chroma.Coalesce(lexer)
 
-	style := styles.Get("monokai")
+	style := customDiffStyle(isDark)
 	formatter := formatters.Get("terminal256")
 	if formatter == nil {
 		return input

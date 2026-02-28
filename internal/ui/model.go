@@ -31,9 +31,12 @@ type Model struct {
 	lastDiffHash  string
 	loading       bool
 	err           error
+	hasDarkBG     bool
+	theme         theme
 }
 
 func NewModel(commits []git.Commit, defaultBranch string) Model {
+	t := newTheme(true) // default to dark until we detect
 	return Model{
 		commits:       commits,
 		defaultBranch: defaultBranch,
@@ -41,18 +44,34 @@ func NewModel(commits []git.Commit, defaultBranch string) Model {
 		diffType:      DiffPatch,
 		commitList:    NewCommitList(commits),
 		diffView:      NewDiffView(),
+		hasDarkBG:     true,
+		theme:         t,
 	}
 }
 
 func (m Model) Init() tea.Cmd {
+	cmds := []tea.Cmd{tea.RequestBackgroundColor}
 	if len(m.commits) > 0 {
-		return m.loadDiff(m.commits[0].Hash)
+		cmds = append(cmds, m.loadDiff(m.commits[0].Hash))
 	}
-	return nil
+	return tea.Batch(cmds...)
 }
 
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
+	case tea.BackgroundColorMsg:
+		isDark := msg.IsDark()
+		if isDark != m.hasDarkBG {
+			m.hasDarkBG = isDark
+			m.theme = newTheme(isDark)
+			// Reload diff with correct highlight theme
+			if len(m.commits) > 0 {
+				hash := m.commits[m.commitList.Selected()].Hash
+				return m, m.loadDiff(hash)
+			}
+		}
+		return m, nil
+
 	case tea.WindowSizeMsg:
 		m.width = msg.Width
 		m.height = msg.Height
@@ -116,7 +135,7 @@ func (m Model) View() tea.View {
 		}
 	}
 
-	bar := renderStatusBar(m.mode, m.diffType, m.width, commitInfo)
+	bar := renderStatusBar(m.mode, m.diffType, m.width, commitInfo, m.theme)
 	result := content + "\n" + bar
 
 	v := tea.NewView(result)
@@ -227,6 +246,7 @@ func (m Model) handleViewKey(key string, msg tea.KeyPressMsg) (tea.Model, tea.Cm
 func (m Model) loadDiff(hash string) tea.Cmd {
 	diffType := m.diffType
 	defaultBranch := m.defaultBranch
+	isDark := m.hasDarkBG
 	return func() tea.Msg {
 		var raw string
 		var err error
@@ -238,7 +258,7 @@ func (m Model) loadDiff(hash string) tea.Cmd {
 		if err != nil {
 			raw = fmt.Sprintf("Error loading diff: %v", err)
 		}
-		highlighted := highlight.Diff(raw)
+		highlighted := highlight.Diff(raw, isDark)
 		return diffResultMsg{content: highlighted, hash: hash}
 	}
 }
@@ -249,9 +269,9 @@ func (m Model) viewWide(height int) string {
 
 	// Diff pane (left)
 	diffContent := m.diffView.View()
-	diffBorder := borderStyle
+	diffBorder := m.theme.borderStyle
 	if m.mode == ModeView {
-		diffBorder = activeBorderStyle
+		diffBorder = m.theme.activeBorderStyle
 	}
 	diffPane := diffBorder.
 		Width(diffWidth - 2).
@@ -259,10 +279,10 @@ func (m Model) viewWide(height int) string {
 		Render(diffContent)
 
 	// Commit list pane (right)
-	listContent := m.commitList.View()
-	listBorder := borderStyle
+	listContent := m.commitList.View(m.theme)
+	listBorder := m.theme.borderStyle
 	if m.mode == ModeSelect {
-		listBorder = activeBorderStyle
+		listBorder = m.theme.activeBorderStyle
 	}
 	listPane := listBorder.
 		Width(listWidth - 2).
@@ -275,14 +295,14 @@ func (m Model) viewWide(height int) string {
 func (m Model) viewNarrow(height int) string {
 	switch m.mode {
 	case ModeSelect:
-		content := m.commitList.View()
-		return activeBorderStyle.
+		content := m.commitList.View(m.theme)
+		return m.theme.activeBorderStyle.
 			Width(m.width - 2).
 			Height(height - 2).
 			Render(content)
 	case ModeView:
 		content := m.diffView.View()
-		return activeBorderStyle.
+		return m.theme.activeBorderStyle.
 			Width(m.width - 2).
 			Height(height - 2).
 			Render(content)
